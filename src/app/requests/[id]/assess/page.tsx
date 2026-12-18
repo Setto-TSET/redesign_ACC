@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 import { useFocusTrap } from '@/lib/a11y';
 import { visitMethodLabels } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
+import { compressImage, kb } from '@/lib/image';
 import { gppSections } from '@/lib/gppItems';
 import { GPP_PASS_PERCENT, scoreGpp } from '@/lib/gppRules';
 import { actionsFor, canSelfAssess } from '@/lib/requestRules';
@@ -458,12 +459,25 @@ function ItemCard({
     ...(item.canNa ? (['na'] as const) : []),
   ];
 
-  const addPhotos = (files: FileList | null) => {
+  const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
-    const names = [...photos, ...Array.from(files, (f) => f.name)];
-    if (names.length > MAX_PHOTOS)
+    const picked = Array.from(files);
+    if (photos.length + picked.length > MAX_PHOTOS)
       toast.error(`แนบรูปได้สูงสุด ${MAX_PHOTOS} รูปต่อข้อ`);
-    onChange({ photos: names.slice(0, MAX_PHOTOS) });
+    const take = picked.slice(0, MAX_PHOTOS - photos.length);
+    // ponytail: ต้นแบบเก็บแค่ชื่อไฟล์ — ระบบจริงอัปโหลด blob ที่บีบอัดแล้ว
+    const sizes = await Promise.all(
+      take.map((f) =>
+        compressImage(f)
+          .then((b) => [f.size, b.size])
+          .catch(() => [f.size, f.size]),
+      ),
+    );
+    const before = sizes.reduce((s, [a]) => s + a, 0);
+    const after = sizes.reduce((s, [, b]) => s + b, 0);
+    if (take.length)
+      toast.success(`บีบอัดรูปแล้ว ${kb(before)} → ${kb(after)}`);
+    onChange({ photos: [...photos, ...take.map((f) => f.name)] });
   };
 
   return (

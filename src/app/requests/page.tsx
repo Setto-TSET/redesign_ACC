@@ -85,8 +85,12 @@ function RequestsList() {
     (r) =>
       match(r.status) &&
       (!term ||
-        r.no.toLowerCase().includes(term) ||
-        shops[r.pharmacyId]?.name.toLowerCase().includes(term)),
+        [
+          r.no,
+          shops[r.pharmacyId]?.name,
+          shops[r.pharmacyId]?.licenseNo,
+          shops[r.pharmacyId]?.qualityNo,
+        ].some((v) => v?.toLowerCase().includes(term))),
   );
 
   return (
@@ -127,7 +131,9 @@ function RequestsList() {
               onChange={(e) => setQuery(e.target.value)}
               className="input-field !pl-10"
               placeholder={
-                isPharmacy ? 'ค้นหาเลขที่คำขอ…' : 'ค้นหาเลขที่คำขอหรือชื่อร้าน…'
+                isPharmacy
+                  ? 'ค้นหาเลขที่คำขอ…'
+                  : 'ค้นหาเลขที่คำขอ ชื่อร้าน เลข ขย.5 หรือเลขใบรับรอง…'
               }
               aria-label="ค้นหาคำขอ"
             />

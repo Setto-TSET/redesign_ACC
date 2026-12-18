@@ -53,7 +53,7 @@ function Reports() {
   const { user } = useAuth();
   const [kind, setKind] = useQueryState<ReportKind>(
     'kind',
-    'requests',
+    'committee',
     KIND_KEYS,
   );
   const [provinceQ, setProvince] = useQueryState<string>('province', 'all');
@@ -374,7 +374,7 @@ function Reports() {
                   {r.map((v, j) => (
                     <td
                       key={j}
-                      className={`px-4 py-3 break-words ${typeof v === 'number' || /\d/.test(v) ? 'tabular-nums' : ''}`}
+                      className={`px-4 py-3 break-words ${typeof v === 'number' || /\d/.test(v) ? 'tabular-nums' : ''} ${j === 0 || String(v).length <= 8 ? 'whitespace-nowrap' : ''} ${String(v).length > 40 ? 'min-w-64' : String(v).length > 8 ? 'min-w-40' : ''}`}
                     >
                       {v}
                     </td>

@@ -50,13 +50,6 @@ export const requestTypes: RequestType[] = [
     docs: [LICENSE, FLOOR_PLAN, PHOTOS],
   },
   {
-    id: 7,
-    code: 'NEW',
-    label: 'ขอรับรองใหม่ แบบมีเงื่อนไข',
-    hint: 'ร้านที่ยังไม่ครบบางเกณฑ์ และจะปรับปรุงภายในเวลาที่กำหนด',
-    docs: [LICENSE, FLOOR_PLAN, PHOTOS, 'แผนการปรับปรุงร้าน'],
-  },
-  {
     id: 2,
     code: 'REN',
     label: 'ต่ออายุ',
