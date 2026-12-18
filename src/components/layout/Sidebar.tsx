@@ -14,6 +14,7 @@ import {
   IconUserShare,
   IconReportAnalytics,
   IconCertificate,
+  IconReceipt,
   IconNews,
   IconFolder,
   IconUsersGroup,
@@ -103,6 +104,12 @@ const menuStructure: MenuItem[] = [
     href: '/reports',
     label: 'รายงาน',
     icon: IconReportAnalytics,
+  },
+  {
+    type: 'link',
+    href: '/fees',
+    label: 'สรุปค่าตรวจประเมิน',
+    icon: IconReceipt,
   },
   {
     type: 'link',
