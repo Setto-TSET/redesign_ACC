@@ -20,6 +20,7 @@ import type {
 } from '@/types/api';
 import { ActionDialog } from './ActionDialog';
 import { RequestHeader } from './RequestHeader';
+import { ShopHistory } from './ShopHistory';
 import { DocsTab, HistoryTab, InfoTab, PaymentsTab, ResultTab } from './tabs';
 
 const TABS = [
@@ -44,6 +45,7 @@ export default function RequestDetailPage() {
   const [shop, setShop] = useState<Pharmacy | null>(null);
   const [assessors, setAssessors] = useState<Assessor[]>([]);
   const [loads, setLoads] = useState<Record<number, number>>({});
+  const [all, setAll] = useState<AccRequest[]>([]);
   const [tab, setTab] = useQueryState<Tab>('tab', 'info', TAB_KEYS);
   const [dialog, setDialog] = useState<RequestAction | null>(null);
 
@@ -57,6 +59,7 @@ export default function RequestDetailPage() {
       .then(([r, list, all]) => {
         setReq(r);
         setAssessors(list);
+        setAll(all);
         // ภาระงานผู้ตรวจ = นัดที่มอบหมายแล้วแต่ยังไม่ส่งผล
         const count: Record<number, number> = {};
         for (const x of all.filter((x) => x.status === 'assigned'))
@@ -179,6 +182,14 @@ export default function RequestDetailPage() {
               </Link>
             )}
           </div>
+        )}
+
+        {user.role !== 'pharmacy' && (
+          <ShopHistory
+            past={all.filter(
+              (x) => x.pharmacyId === req.pharmacyId && x.id !== req.id,
+            )}
+          />
         )}
 
         <div className="card !p-0 overflow-hidden">

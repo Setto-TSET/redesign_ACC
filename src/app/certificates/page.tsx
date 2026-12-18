@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { IconSearch } from '@tabler/icons-react';
+import { IconPrinter, IconSearch } from '@tabler/icons-react';
 import { CertBadge } from '@/components/common/StatusBadge';
 import { AdminLayout } from '@/components/layout';
 import { api } from '@/lib/api';
@@ -14,6 +14,11 @@ import type { Pharmacy } from '@/types/api';
 export default function CertificatesPage() {
   const [shops, setShops] = useState<Pharmacy[] | null>(null);
   const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<number[]>([]);
+  const toggle = (id: number) =>
+    setPicked((xs) =>
+      xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id],
+    );
 
   useEffect(() => {
     api.pharmacies
@@ -39,6 +44,24 @@ export default function CertificatesPage() {
   return (
     <AdminLayout title="พิมพ์ใบรับรอง">
       <div className="max-w-5xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm" style={{ color: 'var(--ink-secondary)' }}>
+            เลือกหลายร้านแล้วพิมพ์ในงานพิมพ์เดียว หน้าละ 1 ใบ
+          </p>
+          {picked.length > 0 ? (
+            <Link
+              href={`/certificates/print?ids=${picked.join(',')}`}
+              className="btn-primary"
+            >
+              <IconPrinter aria-hidden="true" size={16} />{' '}
+              <span className="tabular-nums">{`พิมพ์ที่เลือก ${picked.length} ใบ`}</span>
+            </Link>
+          ) : (
+            <button type="button" className="btn-primary" disabled>
+              <IconPrinter aria-hidden="true" size={16} /> พิมพ์ที่เลือก
+            </button>
+          )}
+        </div>
         <div className="relative">
           <IconSearch
             aria-hidden="true"
@@ -95,6 +118,19 @@ export default function CertificatesPage() {
           <table className="data-table">
             <thead>
               <tr>
+                <th className="w-10">
+                  <input
+                    type="checkbox"
+                    aria-label="เลือกทั้งหมดที่แสดง"
+                    checked={
+                      rows.length > 0 &&
+                      rows.every((p) => picked.includes(p.id))
+                    }
+                    onChange={(e) =>
+                      setPicked(e.target.checked ? rows.map((p) => p.id) : [])
+                    }
+                  />
+                </th>
                 <th>เลขรับรอง</th>
                 <th>ร้านยา</th>
                 <th>ให้ไว้</th>
@@ -108,6 +144,14 @@ export default function CertificatesPage() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`เลือก ${p.qualityNo}`}
+                      checked={picked.includes(p.id)}
+                      onChange={() => toggle(p.id)}
+                    />
+                  </td>
                   <td className="font-mono font-semibold whitespace-nowrap">
                     {p.qualityNo}
                   </td>
@@ -141,7 +185,7 @@ export default function CertificatesPage() {
               ))}
               {shops && rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="text-center">
+                  <td colSpan={7} className="text-center">
                     ไม่พบใบรับรอง
                   </td>
                 </tr>

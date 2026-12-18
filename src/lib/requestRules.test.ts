@@ -57,7 +57,7 @@ const draft = (patch: Partial<RequestDraft> = {}): RequestDraft => ({
 
 test('ประเภทหลักเลือกได้ทีละ 1 และไม่ล้างประเภทเปลี่ยนแปลง', () => {
   assert.deepEqual(setMainType([1, 4], 2), [2, 4]);
-  assert.deepEqual(setMainType([7, 4, 8], null), [4, 8]);
+  assert.deepEqual(setMainType([1, 4, 8], null), [4, 8]);
 });
 
 test('ประเภทเปลี่ยนแปลงสลับเปิดปิดได้', () => {
@@ -66,7 +66,7 @@ test('ประเภทเปลี่ยนแปลงสลับเปิ�
 });
 
 test('คำรับรองบังคับเฉพาะเมื่อมีประเภทหลัก', () => {
-  assert.equal(needsPledge([7, 3]), true);
+  assert.equal(needsPledge([1, 3]), true);
   assert.equal(needsPledge([3, 8]), false);
 });
 
@@ -90,7 +90,7 @@ test('เลขคำขอต่อจากเลขสูงสุดขอ�
     'REN-6900013',
   );
   assert.equal(nextRequestNo([4], [], today), 'CHG-6900001');
-  assert.equal(nextRequestNo([7, 4], ['REN-6800099'], today), 'NEW-6900001');
+  assert.equal(nextRequestNo([1, 4], ['REN-6800099'], today), 'NEW-6900001');
 });
 
 test('ตรวจฟอร์มทีละขั้น', () => {

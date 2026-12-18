@@ -597,4 +597,17 @@ body {
     height: 100%;
     aspect-ratio: auto;
   }
+  /* หลายใบ: เรียงต่อกัน หน้าละใบ */
+  .print-batch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  .print-batch .print-area {
+    position: static;
+    height: 100vh;
+    margin: 0;
+    break-after: page;
+  }
 }

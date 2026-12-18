@@ -12,10 +12,16 @@ import { GPP_PASS, gppResults } from './gpp';
 import { findPharmacy, protoPharmacies } from './pharmacies';
 
 export type ReportKind =
-  'requests' | 'pharmacies' | 'expiring' | 'gpp' | 'complaints';
+  'committee' | 'requests' | 'pharmacies' | 'expiring' | 'gpp' | 'complaints';
 
 export const reportKinds: { key: ReportKind; label: string; excel: string }[] =
   [
+    {
+      key: 'committee',
+      label: 'สรุปเสนอกรรมการ',
+      excel:
+        'ไฟล์ .xlsx 1 sheet รวมรายชื่อร้าน คะแนน และความเห็น/SWOT ในแถวเดียวกัน — ไม่ต้อง match เลข REQ เองอีก',
+    },
     {
       key: 'requests',
       label: 'คำขอตามสถานะ',
@@ -66,7 +72,7 @@ interface Req {
 }
 
 const statuses = Object.keys(requestStatusLabels) as RequestStatus[];
-const typeIdPool = [1, 7, 2, 3];
+const typeIdPool = [1, 2, 3, 4];
 
 // คำขอสมมติ 30 รายการกระจายเดือนและสถานะ เพื่อให้กราฟมีเนื้อ
 const sampleRequests: Req[] = Array.from({ length: 30 }, (_, i) => ({
@@ -97,9 +103,68 @@ const gppBands = [
   ['90–100', 90, 100],
 ] as const;
 
+// ponytail: ความเห็นตัวอย่าง — ระบบจริงดึงจากสรุปภาพรวม + SWOT ของผู้ตรวจ
+const sampleRemarks = [
+  'จุดแข็ง: ให้คำแนะนำการใช้ยาดี · ต้องแก้: ฉลากยาบางรายการไม่ครบ',
+  'ต้องแก้: ตู้เย็นเก็บวัคซีนไม่มีบันทึกอุณหภูมิ',
+  'จุดแข็ง: ระบบเอกสารครบ · ข้อเสนอแนะ: เพิ่มป้ายแสดงเภสัชกร',
+  'เสี่ยง: เภสัชกรไม่อยู่ร้านตามเวลาที่แจ้ง',
+];
+const COMMITTEE: RequestStatus[] = ['committee', 'approved', 'rejected'];
+
 export const buildReport = (kind: ReportKind, f: Filter): ReportData => {
   const prov = (id: number) => findPharmacy(id)?.province ?? '-';
   const shop = (id: number) => findPharmacy(id)?.name ?? '-';
+
+  if (kind === 'committee') {
+    // หนึ่งแถวต่อคำขอ = รายชื่อ + คะแนน + ความเห็น (แทน Excel 3 ไฟล์ที่ต้อง match ด้วยเลข REQ)
+    const items = allRequests.filter(
+      (r) =>
+        COMMITTEE.includes(r.status) &&
+        inRange(r.submittedAt, f) &&
+        provOk(prov(r.pharmacyId), f),
+    );
+    const score = (r: Req, i: number) =>
+      'gppScore' in r && typeof r.gppScore === 'number'
+        ? r.gppScore
+        : r.status === 'rejected'
+          ? 52 + ((i * 7) % 15)
+          : 72 + ((i * 11) % 27);
+    const verdict = (s: RequestStatus) =>
+      s === 'approved' ? 'ผ่าน' : s === 'rejected' ? 'ไม่ผ่าน' : 'รอมติ';
+    const n = (s: RequestStatus) => items.filter((r) => r.status === s).length;
+    return {
+      cards: [
+        { label: 'เสนอกรรมการทั้งหมด', value: items.length },
+        { label: 'รอมติ', value: n('committee') },
+        { label: 'ผ่าน', value: n('approved') },
+        { label: 'ไม่ผ่าน', value: n('rejected') },
+      ],
+      chart: [
+        { name: 'รอมติ', value: n('committee') },
+        { name: 'ผ่าน', value: n('approved') },
+        { name: 'ไม่ผ่าน', value: n('rejected') },
+      ],
+      columns: [
+        'เลขที่คำขอ',
+        'ร้าน',
+        'จังหวัด',
+        'ประเภท',
+        'คะแนน (%)',
+        'ผล',
+        'ความเห็น / SWOT',
+      ],
+      rows: items.map((r, i) => [
+        r.no,
+        shop(r.pharmacyId),
+        prov(r.pharmacyId),
+        typeLabel(r.typeIds),
+        score(r, i),
+        verdict(r.status),
+        sampleRemarks[i % sampleRemarks.length],
+      ]),
+    };
+  }
 
   if (kind === 'requests') {
     const items = allRequests.filter(

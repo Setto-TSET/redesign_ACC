@@ -16,8 +16,8 @@ import { certDateError } from './certRules.ts';
 import { visitMethodLabels } from './constants.ts';
 import { formatDate } from './format.ts';
 
-/** ประเภทหลัก — เลือกได้ทีละ 1 (ระบบเดิม: chkType1/7/2 ล้างกันเองใน CheckedChanged) */
-export const MAIN_TYPE_IDS = [1, 7, 2];
+/** ประเภทหลัก — เลือกได้ทีละ 1 (ระบบเดิมมี 7 = แบบมีเงื่อนไข ตัดออกตามพี่ผล 8 ธ.ค.) */
+export const MAIN_TYPE_IDS = [1, 2];
 /** ประเภทเปลี่ยนแปลง — เลือกได้หลายข้อ และเลือกคู่กับประเภทหลักได้ */
 export const CHANGE_TYPE_IDS = [3, 4, 5, 6, 8];
 

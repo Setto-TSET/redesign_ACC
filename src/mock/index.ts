@@ -244,7 +244,7 @@ export const seedRequests: AccRequest[] = [
     pharmacyId: 4,
     assessorIds: [],
     payments: [],
-    typeIds: [7],
+    typeIds: [1],
     submittedAt: '2026-08-11T09:40:00',
     status: 'need_docs',
     applicant: applicant(

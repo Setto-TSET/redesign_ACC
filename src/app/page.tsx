@@ -5,7 +5,7 @@ import { AdminLayout } from '@/components/layout';
 import { HomeTasks } from '@/components/home/HomeTasks';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
-import { isAlive } from '@/lib/requestRules';
+import { isAlive, stepDays } from '@/lib/requestRules';
 import { roleLabels } from '@/mock';
 
 type Stat = { label: string; value: number };
@@ -30,6 +30,19 @@ export default function DashboardPage() {
             label: 'รับรองแล้ว',
             value: shops.filter((s) => s.certStatus === 'A').length,
           },
+          // lead time ยื่น→ปิดคำขอ — เป้า ~30 วัน (ระบบเดิม 100+ วัน)
+          {
+            label: 'Lead time เฉลี่ย (วัน) · เป้า 30',
+            value: (() => {
+              const closed = reqs.filter((r) => !isAlive(r.status));
+              return closed.length
+                ? Math.round(
+                    closed.reduce((s, r) => s + stepDays(r, '').total, 0) /
+                      closed.length,
+                  )
+                : 0;
+            })(),
+          },
         ]),
     );
   }, [showStats]);
@@ -46,7 +59,7 @@ export default function DashboardPage() {
       </div>
 
       {showStats && stats.length > 0 && (
-        <dl className="card !p-0 mb-6 grid max-w-4xl divide-y divide-slate-100 sm:grid-cols-[1.5fr_1fr_1fr] sm:divide-x sm:divide-y-0">
+        <dl className="card !p-0 mb-6 grid max-w-4xl divide-y divide-slate-100 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr] lg:divide-x lg:divide-y-0">
           {stats.map((s, i) => (
             <div key={s.label} className="px-6 py-5">
               <dt className="text-sm" style={{ color: 'var(--ink-secondary)' }}>

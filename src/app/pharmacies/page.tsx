@@ -38,6 +38,7 @@ function PharmacyList() {
       (!term ||
         p.name.toLowerCase().includes(term) ||
         p.licenseNo.toLowerCase().includes(term) ||
+        p.qualityNo?.toLowerCase().includes(term) ||
         p.licensee.toLowerCase().includes(term)),
   );
   const visible = byOther.filter(
@@ -79,7 +80,7 @@ function PharmacyList() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="input-field !pl-10"
-                placeholder="ค้นหาชื่อร้าน เลขใบอนุญาต หรือผู้ดำเนินกิจการ…"
+                placeholder="ค้นหาชื่อร้าน เลข ขย.5 เลขใบรับรอง หรือผู้ดำเนินกิจการ…"
                 aria-label="ค้นหาร้านยา"
               />
             </div>
