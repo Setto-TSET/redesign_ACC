@@ -10,13 +10,19 @@ import { api } from '@/lib/api';
 import { doneLabels } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import { useQueryState } from '@/lib/useQueryState';
-import { actionsFor, canAddPayment, canSelfAssess } from '@/lib/requestRules';
+import {
+  actionsFor,
+  canAddPayment,
+  canAddVisit,
+  canSelfAssess,
+} from '@/lib/requestRules';
 import type {
   AccRequest,
   ActionInput,
   Assessor,
   Pharmacy,
   RequestAction,
+  Visit,
 } from '@/types/api';
 import { ActionDialog } from './ActionDialog';
 import { RequestHeader } from './RequestHeader';
@@ -119,6 +125,15 @@ export default function RequestDetailPage() {
     if ('request' in res) {
       setReq(res.request);
       toast.success('บันทึกหลักฐานการโอนแล้ว');
+    }
+    return res;
+  };
+
+  const addVisit = async (v: Visit) => {
+    const res = await api.requests.addVisit(req.id, v, user);
+    if ('request' in res) {
+      setReq(res.request);
+      toast.success('เพิ่มนัดตรวจแล้ว');
     }
     return res;
   };
@@ -258,7 +273,13 @@ export default function RequestDetailPage() {
             className="p-5 sm:p-6 animate-fade"
           >
             {tab === 'info' && (
-              <InfoTab req={req} shop={shop} assessors={assessors} />
+              <InfoTab
+                req={req}
+                shop={shop}
+                assessors={assessors}
+                role={user.role}
+                onAddVisit={canAddVisit(req, user) ? addVisit : undefined}
+              />
             )}
             {tab === 'docs' && (
               <DocsTab
@@ -286,6 +307,7 @@ export default function RequestDetailPage() {
           current={req.status}
           assessors={assessors}
           loads={loads}
+          shopProvince={shop?.province}
           onClose={() => setDialog(null)}
           onSubmit={(input) => run(dialog, input)}
         />

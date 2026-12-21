@@ -8,8 +8,8 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { AdminLayout } from '@/components/layout';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
-import { visitMethodLabels } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
+import { methodSummary } from '@/lib/requestRules';
 import type { AccRequest, Pharmacy } from '@/types/api';
 
 /** ตารางนัดตรวจ — ผู้ตรวจเห็นเฉพาะที่ได้รับมอบหมาย, เจ้าหน้าที่เห็นทั้งหมด */
@@ -27,21 +27,25 @@ export default function SchedulePage() {
       api.pharmacies.list(),
     ])
       .then(([r, p]) => {
-        setReqs(r.filter((x) => x.visit));
+        setReqs(r.filter((x) => x.visits?.length));
         setShops(p);
       })
       .catch(() => toast.error('โหลดตารางนัดไม่สำเร็จ'));
   }, [user]);
 
-  const byDate = (a: AccRequest, b: AccRequest) =>
-    (a.visit?.date ?? '').localeCompare(b.visit?.date ?? '');
-  const todo = (reqs ?? []).filter((r) => r.status === 'assigned').sort(byDate);
-  const done = (reqs ?? []).filter((r) => r.status !== 'assigned').sort(byDate);
+  // หนึ่งแถวต่อนัด — คำขอที่นัดหลายครั้งแสดงทุกครั้ง
+  const slots = (reqs ?? [])
+    .flatMap((r) =>
+      r.visits!.map((v, i) => ({ r, v, round: i + 1, key: `${r.id}-${i}` })),
+    )
+    .sort((a, b) => a.v.date.localeCompare(b.v.date));
+  const todo = slots.filter((s) => s.r.status === 'assigned');
+  const done = slots.filter((s) => s.r.status !== 'assigned');
 
-  const row = (r: AccRequest) => {
+  const row = ({ r, v, round, key }: (typeof slots)[number]) => {
     const shop = shops.find((s) => s.id === r.pharmacyId);
     return (
-      <li key={r.id} className="card flex flex-wrap items-center gap-4">
+      <li key={key} className="card flex flex-wrap items-center gap-4">
         <span
           className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl text-xs font-bold"
           style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
@@ -50,8 +54,8 @@ export default function SchedulePage() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">
-            {r.visit && formatDate(r.visit.date)} ·{' '}
-            {r.visit && visitMethodLabels[r.visit.method]}
+            {formatDate(v.date)} · {methodSummary(v)}
+            {(r.visits?.length ?? 0) > 1 && ` · ครั้งที่ ${round}`}
           </p>
           <p className="text-sm">
             {shop?.name ?? '-'} · {shop?.province}

@@ -12,6 +12,8 @@ import type {
   RequestAction,
   RequestDraft,
   User,
+  Visit,
+  VisitMethod,
 } from '@/types/api';
 import { assessors, pharmacies, seedRequests, users } from '@/mock';
 import { requestTypes } from '@/lib/constants';
@@ -20,7 +22,9 @@ import { scoreGpp } from '@/lib/gppRules';
 import { nextCertNo, withLatestCert } from '@/lib/certRules';
 import {
   applyAction,
+  addVisit,
   canAddPayment,
+  canAddVisit,
   canSelfAssess,
   canView,
   isAlive,
@@ -37,10 +41,25 @@ function loadRequests(): AccRequest[] {
     const stored = sessionStorage.getItem(REQUESTS_KEY);
     // คำขอที่บันทึกก่อนมี F2 ไม่มี assessorIds/payments — เติมค่าว่างให้
     if (stored)
-      return (JSON.parse(stored) as AccRequest[]).map((r) => ({
+      return (
+        JSON.parse(stored) as (AccRequest & {
+          visit?: { method: VisitMethod; date: string };
+        })[]
+      ).map(({ visit, ...r }) => ({
         ...r,
         assessorIds: r.assessorIds ?? [],
         payments: r.payments ?? [],
+        // นัดแบบเดิม (วิธีเดียวทั้งคำขอ) → นัดแรก วิธีเดียวกันทุกผู้ตรวจ
+        visits:
+          r.visits ??
+          (visit && [
+            {
+              date: visit.date,
+              methods: Object.fromEntries(
+                (r.assessorIds ?? []).map((id) => [id, visit.method]),
+              ),
+            },
+          ]),
       }));
   } catch {
     // sessionStorage ใช้ไม่ได้หรือข้อมูลเสีย — กลับไปใช้ seed
@@ -172,6 +191,16 @@ export const api = {
       };
       replaceRequest(all, request);
       return { request };
+    },
+
+    async addVisit(id: string, visit: Visit, user: User): Promise<ActionResult> {
+      const all = loadRequests();
+      const req = all.find((r) => r.id === id);
+      if (!req || !canAddVisit(req, user))
+        return { error: 'เพิ่มนัดตรวจไม่ได้ในสถานะนี้' };
+      const res = addVisit(req, visit, user, localNow());
+      if ('request' in res) replaceRequest(all, res.request);
+      return res;
     },
 
     /** ร้านบันทึกผลประเมินตนเอง — ไม่เปลี่ยนสถานะ บันทึกซ้ำได้จนกว่าจะมอบหมายผู้ตรวจ */

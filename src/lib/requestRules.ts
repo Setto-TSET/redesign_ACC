@@ -11,6 +11,7 @@ import type {
   RequestStatus,
   RequestType,
   UserRole,
+  Visit,
 } from '@/types/api';
 import { certDateError } from './certRules.ts';
 import { visitMethodLabels } from './constants.ts';
@@ -303,8 +304,11 @@ export function applyAction(
     if (!input.assessorIds?.length)
       return { error: 'เลือกผู้ตรวจอย่างน้อย 1 คน', field: 'assessorIds' };
     if (!input.visit?.date) return { error: 'กำหนดวันนัดตรวจ', field: 'visit' };
+    if (!input.assessorIds.every((id) => input.visit!.methods[id]))
+      return { error: 'เลือกวิธีตรวจของผู้ตรวจทุกคน', field: 'visit' };
     patch.assessorIds = input.assessorIds;
-    patch.visit = input.visit;
+    patch.visits = [input.visit];
+    patch.assignNote = input.note?.trim() || undefined;
   }
   if (action === 'approve') {
     const c = input.cert;
@@ -340,8 +344,8 @@ export function applyAction(
   const fallback =
     action === 'approve' && patch.cert
       ? `ผ่านคณะกรรมการรับรองแล้ว เลขรับรอง ${patch.cert.no}`
-      : action === 'assign' && patch.visit
-        ? `มอบหมายผู้ตรวจประเมินแล้ว นัดตรวจแบบ ${visitMethodLabels[patch.visit.method]} วันที่ ${formatDate(patch.visit.date)}`
+      : action === 'assign' && patch.visits
+        ? `มอบหมายผู้ตรวจประเมินแล้ว นัดตรวจวันที่ ${formatDate(patch.visits[0].date)} (${methodSummary(patch.visits[0])})`
         : DEFAULT_TEXT[action];
   const message: RequestMessage = {
     from: actor.name,
@@ -398,4 +402,48 @@ export function stepDays(req: AccRequest, now: string) {
   );
   const end = isAlive(req.status) ? now : (req.messages.at(-1)?.at ?? now);
   return { steps, total: daysBetween(req.submittedAt, end) };
+}
+
+/** วิธีตรวจของนัดหนึ่งครั้ง ไม่ซ้ำ เช่น "Online / On Site" */
+export const methodSummary = (v: Visit) =>
+  [...new Set(Object.values(v.methods))]
+    .map((m) => visitMethodLabels[m])
+    .join(' / ');
+
+/** เพิ่มนัดตรวจซ้ำได้ระหว่างรอผลประเมิน — admin หรือผู้ตรวจที่ได้รับมอบหมาย */
+export function canAddVisit(req: AccRequest, user: Viewer) {
+  return (
+    req.status === 'assigned' &&
+    (user.role === 'admin' ||
+      user.role === 'superadmin' ||
+      (user.role === 'assessor' && req.assessorIds.includes(user.id)))
+  );
+}
+
+/** ต่อท้ายนัดตรวจครั้งใหม่ + แจ้งในประวัติ (สถานะไม่เปลี่ยน) */
+export function addVisit(
+  req: AccRequest,
+  visit: Visit,
+  actor: { name: string },
+  now: string,
+): ActionResult {
+  if (!visit.date) return { error: 'กำหนดวันนัดตรวจ', field: 'visit' };
+  if (!req.assessorIds.every((id) => visit.methods[id]))
+    return { error: 'เลือกวิธีตรวจของผู้ตรวจทุกคน', field: 'visit' };
+  const visits = [...(req.visits ?? []), visit];
+  return {
+    request: {
+      ...req,
+      visits,
+      messages: [
+        ...req.messages,
+        {
+          from: actor.name,
+          at: now,
+          text: `นัดตรวจครั้งที่ ${visits.length} วันที่ ${formatDate(visit.date)} (${methodSummary(visit)})`,
+          status: req.status,
+        },
+      ],
+    },
+  };
 }

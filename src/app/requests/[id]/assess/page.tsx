@@ -16,12 +16,11 @@ import { AdminLayout } from '@/components/layout';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { useFocusTrap } from '@/lib/a11y';
-import { visitMethodLabels } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import { compressImage, kb } from '@/lib/image';
 import { gppSections } from '@/lib/gppItems';
 import { GPP_PASS_PERCENT, scoreGpp } from '@/lib/gppRules';
-import { actionsFor, canSelfAssess } from '@/lib/requestRules';
+import { actionsFor, canSelfAssess, methodSummary } from '@/lib/requestRules';
 import type {
   AccRequest,
   GppAnswer,
@@ -174,13 +173,25 @@ export default function AssessPage() {
             <div className="min-w-0">
               <h2 className="font-mono text-lg font-bold">{req.no}</h2>
               <p className="text-sm font-medium">{shop?.name}</p>
-              {req.visit && (
+              {req.visits?.length ? (
                 <p
                   className="text-xs"
                   style={{ color: 'var(--ink-secondary)' }}
                 >
-                  {visitMethodLabels[req.visit.method]} ·{' '}
-                  {formatDate(req.visit.date)}
+                  นัดครั้งที่ {req.visits.length} ·{' '}
+                  {methodSummary(req.visits.at(-1)!)} ·{' '}
+                  {formatDate(req.visits.at(-1)!.date)}
+                </p>
+              ) : null}
+              {!isSelf && req.assignNote && (
+                <p
+                  className="mt-1 text-xs rounded-lg px-2 py-1"
+                  style={{
+                    background: 'var(--warn-soft)',
+                    color: 'var(--warn)',
+                  }}
+                >
+                  โน้ตจาก สรร.: {req.assignNote}
                 </p>
               )}
             </div>

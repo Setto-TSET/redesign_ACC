@@ -130,8 +130,10 @@ export interface AccRequest {
   payments: Payment[];
   /** คะแนน GPP เป็นเปอร์เซ็นต์ (มีหลังประเมิน) */
   gppScore?: number;
-  /** นัดตรวจประเมิน (กำหนดตอนมอบหมายผู้ตรวจ) */
-  visit?: { method: VisitMethod; date: string };
+  /** นัดตรวจประเมิน — ครั้งแรกกำหนดตอนมอบหมาย ตรวจซ้ำได้ภายหลัง */
+  visits?: Visit[];
+  /** โน้ตจาก admin ถึงผู้ตรวจ — ร้านไม่เห็น */
+  assignNote?: string;
   /** ผลตรวจประเมิน GPP ที่ผู้ตรวจส่งแล้ว */
   assessment?: GppAssessment;
   /** ร้านประเมินตนเอง (ก่อนมอบหมายผู้ตรวจ) */
@@ -236,6 +238,14 @@ export interface Payment {
 export interface Assessor {
   id: number;
   name: string;
+  /** จังหวัดที่ผู้ตรวจอยู่ — ใช้เตือนไม่ให้ตรวจร้านจังหวัดตัวเอง */
+  province?: string;
+}
+
+/** นัดตรวจหนึ่งครั้ง — รูปแบบตรวจแยกต่อผู้ตรวจ (Assessor.id → วิธี) */
+export interface Visit {
+  date: string;
+  methods: Record<number, VisitMethod>;
 }
 
 /** ข้อมูลที่ action ต้องใช้ — แต่ละ action ใช้เฉพาะบางช่อง */
@@ -246,7 +256,9 @@ export interface ActionInput {
   status?: RequestStatus;
   assessment?: GppAssessment;
   /** นัดตรวจ (assign) */
-  visit?: { method: VisitMethod; date: string };
+  visit?: Visit;
+  /** โน้ตถึงผู้ตรวจ (assign) */
+  note?: string;
   /** คำนวณจาก assessment ที่ lib/api.ts ก่อนส่งเข้า applyAction */
   gppScore?: number;
   /** วันที่ใบรับรอง (approve) — เลขรับรองออกที่ lib/api.ts */
