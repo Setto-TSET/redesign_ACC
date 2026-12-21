@@ -358,7 +358,8 @@ export const seedRequests: AccRequest[] = [
     typeIds: [1],
     submittedAt: '2026-09-08T09:30:00',
     status: 'assigned',
-    visit: { method: 'onsite', date: '2026-10-22' },
+    visits: [{ date: '2026-10-22', methods: { 2: 'onsite', 6: 'online' } }],
+    assignNote: 'ร้านเคยถูกร้องเรียนเรื่องเภสัชกรไม่อยู่ร้าน ช่วยเช็คตารางเวลาเป็นพิเศษ',
     applicant: applicant(
       'สุนิสา',
       'แก่นใจ',
@@ -392,7 +393,7 @@ export const seedRequests: AccRequest[] = [
 
 /** ผู้ตรวจประเมิน — id 2 ตรงกับบัญชีทดลอง assessor01 */
 export const assessors: Assessor[] = [
-  { id: 2, name: 'ภญ.วรรณา ตรวจไว' },
-  { id: 6, name: 'ภก.ธนพล ตรวจดี' },
-  { id: 7, name: 'ภญ.กมลา ใส่ใจ' },
+  { id: 2, name: 'ภญ.วรรณา ตรวจไว', province: 'นนทบุรี' },
+  { id: 6, name: 'ภก.ธนพล ตรวจดี', province: 'กรุงเทพมหานคร' },
+  { id: 7, name: 'ภญ.กมลา ใส่ใจ', province: 'ขอนแก่น' },
 ];

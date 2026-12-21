@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Field, fieldAria, inputClass } from '@/components/common/Field';
 import { certExpiry } from '@/lib/certRules';
 import { focusFirstError, useFocusTrap } from '@/lib/a11y';
+import { MethodSelect } from './VisitForm';
 import {
   actionLabels,
   replyTemplates,
   requestStatusLabels,
-  visitMethodLabels,
 } from '@/lib/constants';
 import type {
   ActionInput,
@@ -44,6 +44,7 @@ export function ActionDialog({
   current,
   assessors,
   loads = {},
+  shopProvince,
   onClose,
   onSubmit,
 }: {
@@ -52,13 +53,16 @@ export function ActionDialog({
   assessors: Assessor[];
   /** ผู้ตรวจ id → จำนวนนัดที่ยังไม่ส่งผล */
   loads?: Record<number, number>;
+  /** จังหวัดของร้าน — เตือนเมื่อเลือกผู้ตรวจจังหวัดเดียวกัน */
+  shopProvince?: string;
   onClose: () => void;
   onSubmit: (input: ActionInput) => Promise<ActionResult>;
 }) {
   const [message, setMessage] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const [status, setStatus] = useState<RequestStatus | ''>('');
-  const [method, setMethod] = useState<VisitMethod>('onsite');
+  const [methods, setMethods] = useState<Record<number, VisitMethod>>({});
+  const [note, setNote] = useState('');
   const [visitDate, setVisitDate] = useState('');
   const [issued, setIssued] = useState(today);
   const [expires, setExpires] = useState(() => certExpiry(today()));
@@ -76,6 +80,7 @@ export function ActionDialog({
     picked.length > 0 ||
     status !== '' ||
     visitDate !== '' ||
+    note.trim() !== '' ||
     issued !== today() ||
     expires !== certExpiry(today());
 
@@ -114,7 +119,17 @@ export function ActionDialog({
         message,
         assessorIds: picked,
         status: status || undefined,
-        ...(action === 'assign' ? { visit: { method, date: visitDate } } : {}),
+        ...(action === 'assign'
+          ? {
+              visit: {
+                date: visitDate,
+                methods: Object.fromEntries(
+                  picked.map((id) => [id, methods[id] ?? 'onsite']),
+                ),
+              },
+              note,
+            }
+          : {}),
         ...(action === 'approve' ? { cert: { no: '', issued, expires } } : {}),
       });
       if ('error' in res) {
@@ -229,40 +244,93 @@ export function ActionDialog({
               <legend className="block text-[13px] font-semibold text-slate-700 mb-2">
                 ผู้ตรวจประเมิน
               </legend>
+              <p
+                className="text-xs mb-2"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                เลือกผู้ตรวจ แล้วกำหนดวิธีตรวจของแต่ละคน
+              </p>
               <div className="space-y-2">
-                {assessors.map((a) => (
-                  <label
-                    key={a.id}
-                    className="flex items-center gap-2 text-sm cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      name="assessorIds"
-                      aria-invalid={!!errorFor('assessorIds')}
-                      className="w-4 h-4 accent-[var(--accent)]"
-                      checked={picked.includes(a.id)}
-                      onChange={() =>
-                        setPicked((p) =>
-                          p.includes(a.id)
-                            ? p.filter((x) => x !== a.id)
-                            : [...p, a.id],
-                        )
-                      }
-                    />
-                    <span className="flex-1">{a.name}</span>
-                    <span
-                      className="text-xs"
-                      style={{
-                        color: loads[a.id]
-                          ? 'var(--warn)'
-                          : 'var(--ink-tertiary)',
-                      }}
+                {assessors.map((a) => {
+                  const sameProvince =
+                    !!shopProvince && a.province === shopProvince;
+                  return (
+                    <div
+                      key={a.id}
+                      className="flex flex-wrap items-center gap-2"
                     >
-                      รอประเมิน {loads[a.id] ?? 0} ร้าน
-                    </span>
-                  </label>
-                ))}
+                      <label className="flex flex-1 min-w-48 items-center gap-2 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="assessorIds"
+                          aria-invalid={!!errorFor('assessorIds')}
+                          className="w-4 h-4 accent-[var(--accent)]"
+                          checked={picked.includes(a.id)}
+                          onChange={() =>
+                            setPicked((p) =>
+                              p.includes(a.id)
+                                ? p.filter((x) => x !== a.id)
+                                : [...p, a.id],
+                            )
+                          }
+                        />
+                        <span className="flex-1">
+                          {a.name}
+                          <span
+                            className="block text-xs"
+                            style={{
+                              color: loads[a.id]
+                                ? 'var(--warn)'
+                                : 'var(--ink-tertiary)',
+                            }}
+                          >
+                            {a.province ? `${a.province} · ` : ''}รอประเมิน{' '}
+                            {loads[a.id] ?? 0} ร้าน
+                          </span>
+                        </span>
+                        {sameProvince && (
+                          <span
+                            className="badge"
+                            style={{
+                              background: 'var(--warn-soft)',
+                              color: 'var(--warn)',
+                            }}
+                          >
+                            จังหวัดเดียวกับร้าน
+                          </span>
+                        )}
+                      </label>
+                      {picked.includes(a.id) && (
+                        <MethodSelect
+                          name={`method-${a.id}`}
+                          label={`วิธีตรวจของ ${a.name}`}
+                          value={methods[a.id] ?? 'onsite'}
+                          onChange={(m) =>
+                            setMethods((x) => ({ ...x, [a.id]: m }))
+                          }
+                        />
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+              {picked.some(
+                (id) =>
+                  shopProvince &&
+                  assessors.find((a) => a.id === id)?.province === shopProvince,
+              ) && (
+                <p
+                  className="mt-2 text-xs rounded-lg px-3 py-2"
+                  style={{
+                    background: 'var(--warn-soft)',
+                    color: 'var(--warn)',
+                  }}
+                  role="status"
+                >
+                  มีผู้ตรวจอยู่จังหวัดเดียวกับร้าน — ควรเลี่ยงเพื่อลด bias
+                  (เลือกต่อได้ถ้าจำเป็น)
+                </p>
+              )}
               {errorFor('assessorIds') && (
                 <p
                   className="mt-1 text-xs"
@@ -276,31 +344,7 @@ export function ActionDialog({
           )}
 
           {action === 'assign' && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <fieldset>
-                <legend className="block text-[13px] font-semibold text-slate-700 mb-2">
-                  วิธีตรวจ
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(visitMethodLabels) as VisitMethod[]).map(
-                    (m) => (
-                      <label
-                        key={m}
-                        className="flex cursor-pointer items-center gap-1.5 text-sm"
-                      >
-                        <input
-                          type="radio"
-                          name="method"
-                          className="accent-[var(--accent)]"
-                          checked={method === m}
-                          onChange={() => setMethod(m)}
-                        />
-                        {visitMethodLabels[m]}
-                      </label>
-                    ),
-                  )}
-                </div>
-              </fieldset>
+            <div className="grid gap-4">
               <Field
                 label="วันนัดตรวจ"
                 htmlFor="visitDate"
@@ -315,6 +359,18 @@ export function ActionDialog({
                   {...fieldAria('visitDate', errorFor('visit'))}
                   value={visitDate}
                   onChange={(e) => setVisitDate(e.target.value)}
+                />
+              </Field>
+              <Field label="โน้ตถึงผู้ตรวจ (ร้านไม่เห็น)" htmlFor="assignNote">
+                <textarea
+                  id="assignNote"
+                  name="assignNote"
+                  autoComplete="off"
+                  rows={2}
+                  placeholder="เช่น ร้านนี้ต้องดูเรื่องเวลาเภสัชกรเป็นพิเศษ…"
+                  className="input-field"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
                 />
               </Field>
             </div>

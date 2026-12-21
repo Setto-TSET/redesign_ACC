@@ -22,7 +22,9 @@ import type {
   Pharmacy,
   RequestDoc,
   UserRole,
+  Visit,
 } from '@/types/api';
+import { VisitForm } from './VisitForm';
 
 function Rows({ rows }: { rows: [string, string][] }) {
   return (
@@ -67,11 +69,18 @@ export function InfoTab({
   req,
   shop,
   assessors,
+  role,
+  onAddVisit,
 }: {
   req: AccRequest;
   shop: Pharmacy | null;
   assessors: Assessor[];
+  role: UserRole;
+  /** มีเมื่อผู้ใช้เพิ่มนัดตรวจได้ */
+  onAddVisit?: (v: Visit) => Promise<ActionResult>;
 }) {
+  const nameOf = (id: number) =>
+    assessors.find((x) => x.id === id)?.name ?? `ผู้ตรวจ #${id}`;
   const a = req.applicant;
   const names = assessors
     .filter((x) => req.assessorIds.includes(x.id))
@@ -90,17 +99,34 @@ export function InfoTab({
     'ผู้ตรวจประเมิน',
     names.length ? names.join(', ') : 'ยังไม่ได้มอบหมาย',
   ]);
-  if (req.visit)
+  req.visits?.forEach((v, i) =>
     requestRows.push([
-      'นัดตรวจประเมิน',
-      `${visitMethodLabels[req.visit.method]} · ${formatDate(req.visit.date)}`,
-    ]);
+      `นัดตรวจครั้งที่ ${i + 1}`,
+      `${formatDate(v.date)} · ${Object.entries(v.methods)
+        .map(([id, m]) => `${nameOf(Number(id))} ${visitMethodLabels[m]}`)
+        .join(', ')}`,
+    ]),
+  );
+  // โน้ตภายในถึงผู้ตรวจ — ร้านไม่เห็น
+  // ponytail: ซ่อนที่หน้าจอ ระบบจริงต้องตัดออกจาก API ของ role ร้าน
+  if (role !== 'pharmacy' && req.assignNote)
+    requestRows.push(['โน้ตถึงผู้ตรวจ (ร้านไม่เห็น)', req.assignNote]);
 
   return (
     <div className="space-y-6">
       <section>
         <h3 className="font-bold mb-1">คำขอ</h3>
         <Rows rows={requestRows} />
+        {onAddVisit && (
+          <div className="mt-3">
+            <VisitForm
+              assessors={assessors.filter((x) =>
+                req.assessorIds.includes(x.id),
+              )}
+              onSubmit={onAddVisit}
+            />
+          </div>
+        )}
       </section>
       <section>
         <h3 className="font-bold mb-1">ผู้ยื่นคำขอ</h3>

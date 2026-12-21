@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import type { AccRequest, RequestStatus } from '@/types/api';
 import {
   actionsFor,
+  addVisit,
   applyAction,
   canAddPayment,
+  canAddVisit,
   canView,
 } from './requestRules.ts';
 
@@ -209,19 +211,53 @@ test('applyAction ตรวจ input ที่ต้องมี', () => {
     applyAction(at('doc_review'), 'assign', { assessorIds: [2] }, admin, NOW),
     { error: 'กำหนดวันนัดตรวจ', field: 'visit' },
   );
-  const visit = { method: 'hybrid', date: '2026-11-03' } as const;
+  const visit = {
+    date: '2026-11-03',
+    methods: { 2: 'hybrid', 6: 'online' },
+  } as const;
+  assert.deepEqual(
+    applyAction(
+      at('doc_review'),
+      'assign',
+      { assessorIds: [2, 6, 7], visit },
+      admin,
+      NOW,
+    ),
+    { error: 'เลือกวิธีตรวจของผู้ตรวจทุกคน', field: 'visit' },
+  );
   const assigned = applyAction(
     at('doc_review'),
     'assign',
-    { assessorIds: [2, 6], visit },
+    { assessorIds: [2, 6], visit, note: ' ดูตู้เย็นเป็นพิเศษ ' },
     admin,
     NOW,
   );
   assert.ok('request' in assigned);
   assert.equal(assigned.request.status, 'assigned');
   assert.deepEqual(assigned.request.assessorIds, [2, 6]);
-  assert.deepEqual(assigned.request.visit, visit);
-  assert.match(assigned.request.messages.at(-1)!.text, /Hybrid/);
+  assert.deepEqual(assigned.request.visits, [visit]);
+  assert.equal(assigned.request.assignNote, 'ดูตู้เย็นเป็นพิเศษ');
+  // โน้ตภายในต้องไม่หลุดไปในประวัติที่ร้านเห็น
+  assert.doesNotMatch(assigned.request.messages.at(-1)!.text, /ตู้เย็น/);
+  assert.match(assigned.request.messages.at(-1)!.text, /Hybrid \/ Online/);
+
+  const again = addVisit(
+    assigned.request,
+    { date: '2026-11-20', methods: { 2: 'onsite', 6: 'onsite' } },
+    admin,
+    NOW,
+  );
+  assert.ok('request' in again);
+  assert.equal(again.request.visits!.length, 2);
+  assert.equal(again.request.status, 'assigned');
+  assert.match(again.request.messages.at(-1)!.text, /ครั้งที่ 2/);
+  assert.deepEqual(
+    addVisit(assigned.request, { date: '', methods: {} }, admin, NOW),
+    { error: 'กำหนดวันนัดตรวจ', field: 'visit' },
+  );
+  assert.ok(canAddVisit(assigned.request, { id: 2, role: 'assessor' }));
+  assert.ok(!canAddVisit(assigned.request, { id: 7, role: 'assessor' }));
+  assert.ok(!canAddVisit(assigned.request, { id: 1, role: 'pharmacy', pharmacyId: 1 }));
 
   assert.deepEqual(
     applyAction(

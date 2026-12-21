@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { typeLabel, visitMethodLabels } from '@/lib/constants';
+import { typeLabel } from '@/lib/constants';
+import { methodSummary } from '@/lib/requestRules';
 import { formatDate } from '@/lib/format';
 import type { AccRequest } from '@/types/api';
 
@@ -42,8 +43,9 @@ export function ShopHistory({ past }: { past: AccRequest[] }) {
                 <div className="min-w-0 text-sm">
                   <p className="break-words">
                     {typeLabel(r.typeIds)}
-                    {r.visit &&
-                      ` · ตรวจแบบ ${visitMethodLabels[r.visit.method]}`}
+                    {r.visits?.length
+                      ? ` · ตรวจ ${r.visits.length} ครั้ง (${r.visits.map(methodSummary).join(', ')})`
+                      : ''}
                     {r.gppScore !== undefined && (
                       <>
                         {' · คะแนน '}

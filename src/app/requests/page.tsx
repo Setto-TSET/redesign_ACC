@@ -7,7 +7,7 @@ import { AdminLayout } from '@/components/layout';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
-import { typeLabel } from '@/lib/constants';
+import { requestTypes, typeLabel } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import { isAlive } from '@/lib/requestRules';
 import { useQueryState } from '@/lib/useQueryState';
@@ -60,6 +60,10 @@ function RequestsList() {
     return () => clearTimeout(t);
   }, [query, q, setQ]);
   const isPharmacy = user?.role === 'pharmacy';
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [typeId, setTypeId] = useState('');
+  const [assigned, setAssigned] = useState<'' | 'yes' | 'no'>('');
 
   useEffect(() => {
     if (!user) return;
@@ -81,9 +85,14 @@ function RequestsList() {
   const all = rows ?? [];
   const match = groups.find((g) => g.key === group)!.match;
   const term = query.trim().toLowerCase();
+  const day = (iso: string) => iso.slice(0, 10);
   const visible = all.filter(
     (r) =>
       match(r.status) &&
+      (!from || day(r.submittedAt) >= from) &&
+      (!to || day(r.submittedAt) <= to) &&
+      (!typeId || r.typeIds.includes(Number(typeId))) &&
+      (!assigned || r.assessorIds.length > 0 === (assigned === 'yes')) &&
       (!term ||
         [
           r.no,
@@ -170,6 +179,61 @@ function RequestsList() {
               );
             })}
           </div>
+          {!isPharmacy && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="text-[13px] font-semibold">
+                ยื่นตั้งแต่
+                <input
+                  type="date"
+                  name="from"
+                  className="input-field mt-1"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label className="text-[13px] font-semibold">
+                ถึง
+                <input
+                  type="date"
+                  name="to"
+                  className="input-field mt-1"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+              <label className="text-[13px] font-semibold">
+                ประเภทคำขอ
+                <select
+                  name="type"
+                  className="input-field mt-1"
+                  value={typeId}
+                  onChange={(e) => setTypeId(e.target.value)}
+                >
+                  <option value="">ทุกประเภท</option>
+                  {requestTypes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[13px] font-semibold">
+                มอบหมายผู้ตรวจ
+                <select
+                  name="assigned"
+                  className="input-field mt-1"
+                  value={assigned}
+                  onChange={(e) =>
+                    setAssigned(e.target.value as '' | 'yes' | 'no')
+                  }
+                >
+                  <option value="">ทั้งหมด</option>
+                  <option value="yes">มอบหมายแล้ว</option>
+                  <option value="no">ยังไม่มอบหมาย</option>
+                </select>
+              </label>
+            </div>
+          )}
         </div>
 
         {rows && visible.length === 0 ? (
