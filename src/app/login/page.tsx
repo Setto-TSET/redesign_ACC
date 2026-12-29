@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { IconPill } from '@tabler/icons-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
-import { roleLabels, users } from '@/mock';
+import { userDemoLabel, users } from '@/mock';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -164,12 +164,14 @@ export default function LoginPage() {
                   key={u.id}
                   type="button"
                   onClick={() => signIn(u.username)}
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] bg-white border border-amber-100 hover:border-amber-300"
+                  className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] bg-white border border-amber-100 hover:border-amber-300"
                 >
-                  <span className="font-medium text-slate-700">
-                    {roleLabels[u.role]}
+                  <span className="font-medium text-slate-700 truncate">
+                    {userDemoLabel(u)}
                   </span>
-                  <span className="font-mono text-slate-500">{u.username}</span>
+                  <span className="font-mono text-slate-500 shrink-0">
+                    {u.username}
+                  </span>
                 </button>
               ))}
             </div>

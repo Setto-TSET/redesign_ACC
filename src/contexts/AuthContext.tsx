@@ -13,14 +13,13 @@ import type { User, UserRole } from '@/types/api';
 
 // หน้าที่แต่ละ role เข้าได้ — จุดเดียวที่กำหนดสิทธิ์ ทั้งเมนูและ AuthGuard อ่านจากตรงนี้
 // (แทนเงื่อนไข ROLE_ID ที่กระจายอยู่ใน Site.Master ของระบบเดิม)
+// /post-audit และ /complaints ซ่อนไว้ก่อน (โฟลเดอร์หน้ายังอยู่) — จะเปิดคืนต้องเพิ่มที่นี่และเมนูใน Sidebar
 const adminPages = [
   '/',
   '/requests',
   '/pharmacies',
   '/map',
   '/schedule',
-  '/post-audit',
-  '/complaints',
   '/reports',
   '/fees',
   '/certificates',
@@ -37,7 +36,6 @@ const rolePageAccess: Record<UserRole, string[]> = {
     '/',
     '/my-pharmacy',
     '/requests',
-    '/post-audit',
     '/news',
     '/documents',
     '/profile',
@@ -46,7 +44,6 @@ const rolePageAccess: Record<UserRole, string[]> = {
     '/',
     '/requests',
     '/schedule',
-    '/post-audit',
     '/fees',
     '/pharmacies',
     '/news',

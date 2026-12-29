@@ -10,23 +10,9 @@ import { Tabs } from '@/components/prototype/Tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQueryState } from '@/lib/useQueryState';
 import { findPharmacy } from '@/mock/prototype/pharmacies';
-import {
-  AuditsTab,
-  CertHistoryTab,
-  ComplaintsTab,
-  InfoTab,
-  PharmacistTab,
-  RequestsTab,
-} from './tabs';
+import { CertHistoryTab, InfoTab, PharmacistTab, RequestsTab } from './tabs';
 
-const TAB_KEYS = [
-  'info',
-  'pharmacists',
-  'certs',
-  'requests',
-  'audits',
-  'complaints',
-] as const;
+const TAB_KEYS = ['info', 'pharmacists', 'certs', 'requests'] as const;
 type Tab = (typeof TAB_KEYS)[number];
 
 function Message({ text }: { text: string }) {
@@ -54,14 +40,11 @@ function Detail() {
   if (user.role === 'ppho' && shop.province !== user.province)
     return <Message text="ร้านนี้อยู่นอกจังหวัดที่รับผิดชอบ" />;
 
-  const isStaff = user.role === 'admin' || user.role === 'superadmin';
   const tabs: { key: Tab; label: string }[] = [
     { key: 'info', label: 'ข้อมูลร้าน' },
     { key: 'pharmacists', label: 'เภสัชกร' },
     { key: 'certs', label: 'ประวัติการรับรอง' },
     { key: 'requests', label: 'คำขอ' },
-    { key: 'audits', label: 'ตรวจรักษาคุณภาพ' },
-    ...(isStaff ? [{ key: 'complaints' as Tab, label: 'ข้อร้องเรียน' }] : []),
   ];
   const current = tabs.some((t) => t.key === tab) ? tab : 'info';
 
@@ -94,8 +77,6 @@ function Detail() {
           {current === 'requests' && (
             <RequestsTab shop={shop} canOpen={hasAccess('/requests')} />
           )}
-          {current === 'audits' && <AuditsTab shop={shop} />}
-          {current === 'complaints' && <ComplaintsTab shop={shop} />}
         </Tabs>
       </div>
     </AdminLayout>

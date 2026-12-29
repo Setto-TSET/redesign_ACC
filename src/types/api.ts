@@ -49,6 +49,15 @@ export interface Pharmacist {
   license: string;
   role: string;
   hours: string;
+  /** พาธรูปเภสัชกร (optional) */
+  photo?: string;
+}
+
+export interface PharmacyPhotos {
+  /** รูปหน้าร้านมุมกว้าง */
+  wide?: string;
+  /** รูปหน้าร้านมุมใกล้ */
+  closeup?: string;
 }
 
 export interface Pharmacy {
@@ -68,6 +77,8 @@ export interface Pharmacy {
   certExpires?: string;
   /** เวลาทำการ เช่น 'ทุกวัน 08:00–21:00' */
   hours: string;
+  /** รูปหน้าร้าน (optional) */
+  photos?: PharmacyPhotos;
   pharmacists: Pharmacist[];
 }
 
@@ -171,12 +182,21 @@ export interface GppSection {
   items: GppItem[];
 }
 
+export type AssessFileKind = 'image' | 'pdf';
+
+export interface GppFile {
+  name: string;
+  kind: AssessFileKind;
+  /** data URL ของภาพย่อขนาดเล็ก (ด้านยาวไม่เกิน 240px) สำหรับแสดงตัวอย่าง */
+  preview?: string;
+}
+
 export interface GppAnswer {
-  /** ระดับที่เลือก, 'na' = ไม่มี, ไม่มีค่า = ยังไม่ประเมิน (กรอกหมายเหตุ/รูปไว้ก่อนได้) */
+  /** ระดับที่เลือก, 'na' = ไม่มี, ไม่มีค่า = ยังไม่ประเมิน (กรอกหมายเหตุ/ไฟล์ไว้ก่อนได้) */
   level?: number | 'na';
   remark?: string;
-  /** ชื่อไฟล์รูปหลักฐาน (สูงสุด 4) */
-  photos?: string[];
+  /** ไฟล์หลักฐาน รูปภาพและ PDF รวมกันสูงสุด 4 ไฟล์ */
+  files?: GppFile[];
 }
 
 export interface GppAssessment {

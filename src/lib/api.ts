@@ -16,6 +16,7 @@ import type {
   VisitMethod,
 } from '@/types/api';
 import { assessors, pharmacies, seedRequests, users } from '@/mock';
+import { migrateGppAssessment } from '@/lib/assessFiles';
 import { requestTypes } from '@/lib/constants';
 import { gppSections } from '@/lib/gppItems';
 import { scoreGpp } from '@/lib/gppRules';
@@ -193,7 +194,11 @@ export const api = {
       return { request };
     },
 
-    async addVisit(id: string, visit: Visit, user: User): Promise<ActionResult> {
+    async addVisit(
+      id: string,
+      visit: Visit,
+      user: User,
+    ): Promise<ActionResult> {
       const all = loadRequests();
       const req = all.find((r) => r.id === id);
       if (!req || !canAddVisit(req, user))
@@ -273,7 +278,7 @@ export const api = {
     load(requestId: string): GppAssessment | null {
       try {
         const raw = sessionStorage.getItem(`accpharm_gpp_${requestId}`);
-        return raw ? (JSON.parse(raw) as GppAssessment) : null;
+        return raw ? migrateGppAssessment(JSON.parse(raw)) : null;
       } catch {
         return null;
       }

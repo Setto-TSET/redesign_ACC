@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   IconAlertTriangle,
-  IconCamera,
   IconChevronLeft,
   IconChevronRight,
+  IconFileTypePdf,
+  IconPaperclip,
+  IconPhoto,
   IconX,
 } from '@tabler/icons-react';
 import { Field } from '@/components/common/Field';
@@ -16,8 +18,15 @@ import { AdminLayout } from '@/components/layout';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { useFocusTrap } from '@/lib/a11y';
+import {
+  MAX_ASSESS_FILES,
+  appendAssessFiles,
+  migrateGppAssessment,
+  removeAssessFile,
+  selectAssessFiles,
+} from '@/lib/assessFiles';
 import { formatDate } from '@/lib/format';
-import { compressImage, kb } from '@/lib/image';
+import { compressImage, kb, makeThumbnail } from '@/lib/image';
 import { gppSections } from '@/lib/gppItems';
 import { GPP_PASS_PERCENT, scoreGpp } from '@/lib/gppRules';
 import { actionsFor, canSelfAssess, methodSummary } from '@/lib/requestRules';
@@ -25,6 +34,7 @@ import type {
   AccRequest,
   GppAnswer,
   GppAssessment,
+  GppFile,
   GppItem,
   Pharmacy,
 } from '@/types/api';
@@ -34,7 +44,6 @@ const levelLabels: Record<number, string> = {
   1: 'พอใช้',
   2: 'ดี',
 };
-const MAX_PHOTOS = 4;
 const empty: GppAssessment = { answers: {}, summary: '', internalNote: '' };
 
 export default function AssessPage() {
@@ -54,17 +63,34 @@ export default function AssessPage() {
   const draftKey = isSelf ? `${id}-self` : id;
   const title = isSelf ? 'ประเมินตนเอง GPP' : 'ประเมิน GPP';
 
+  // อ้างอิงร่างล่าสุดเสมอเพื่อกัน stale closure ระหว่างย่อรูป async หรือสลับหมวด
+  const draftRef = useRef<GppAssessment>(empty);
+  const draftKeyRef = useRef(draftKey);
+  const unmountedRef = useRef(false);
+
+  useEffect(() => {
+    draftKeyRef.current = draftKey;
+  }, [draftKey]);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     api.requests
       .get(id, user)
       .then((r) => {
         setReq(r);
-        setDraft(
+        const initial =
           api.assessmentDrafts.load(draftKey) ??
-            (isSelf ? r?.selfAssessment : undefined) ??
-            empty,
-        );
+          migrateGppAssessment(isSelf ? r?.selfAssessment : undefined) ??
+          empty;
+        draftRef.current = initial;
+        setDraft(initial);
         if (r) return api.pharmacies.get(r.pharmacyId).then(setShop);
       })
       .catch(() => {
@@ -100,19 +126,128 @@ export default function AssessPage() {
   const current = gppSections[section];
   const isLast = section === gppSections.length - 1;
 
-  const update = (next: GppAssessment) => {
+  // อัปเดตจากค่าล่าสุดใน draftRef เสมอ ไม่พึ่ง closure ตอน render
+  const mutateDraft = (updater: (prev: GppAssessment) => GppAssessment) => {
+    const next = updater(draftRef.current);
+    draftRef.current = next;
     setDraft(next);
-    api.assessmentDrafts.save(draftKey, next);
+    api.assessmentDrafts.save(draftKeyRef.current, next);
+    return next;
   };
   const setAnswer = (itemId: string, patch: Partial<GppAnswer>) => {
-    const prev = draft.answers[itemId];
-    update({
-      ...draft,
+    mutateDraft((prev) => ({
+      ...prev,
       answers: {
-        ...draft.answers,
-        [itemId]: { ...prev, ...patch },
+        ...prev.answers,
+        [itemId]: { ...prev.answers[itemId], ...patch },
       },
+    }));
+  };
+  const removeFile = (itemId: string, index: number) => {
+    mutateDraft((prev) => {
+      const current = prev.answers[itemId];
+      return {
+        ...prev,
+        answers: {
+          ...prev.answers,
+          [itemId]: {
+            ...current,
+            files: removeAssessFile(current?.files, index),
+          },
+        },
+      };
     });
+  };
+  const addFiles = async (itemId: string, fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    const targetKey = draftKeyRef.current;
+    const picked = Array.from(fileList);
+    const currentCount = draftRef.current.answers[itemId]?.files?.length ?? 0;
+    const { accepted, rejected, overflowCount } = selectAssessFiles(
+      picked,
+      currentCount,
+    );
+
+    if (rejected.length > 0) {
+      toast.error('รองรับเฉพาะไฟล์รูปภาพและ PDF เท่านั้น');
+    }
+    if (overflowCount > 0) {
+      toast.error(`แนบไฟล์ได้สูงสุด ${MAX_ASSESS_FILES} ไฟล์ต่อข้อ`);
+    }
+    if (!accepted.length) return;
+
+    // ย่อรูปและสร้างภาพตัวอย่างขนาดเล็ก (ห้ามส่ง PDF เข้า compressImage)
+    const processed = await Promise.all(
+      accepted.map(async ({ file, kind }) => {
+        if (kind === 'pdf') {
+          return {
+            entry: { name: file.name, kind: 'pdf' } satisfies GppFile,
+            compressed: false,
+            before: 0,
+            after: 0,
+          };
+        }
+        try {
+          const blob = await compressImage(file);
+          let preview: string | undefined;
+          try {
+            preview = await makeThumbnail(blob);
+          } catch {
+            preview = undefined;
+          }
+          return {
+            entry: {
+              name: file.name,
+              kind: 'image',
+              ...(preview ? { preview } : {}),
+            } satisfies GppFile,
+            compressed: true,
+            before: file.size,
+            after: blob.size,
+          };
+        } catch {
+          // รูปที่ browser อ่านไม่ได้ — แนบได้โดยแสดงชื่อไฟล์แทนภาพ
+          return {
+            entry: { name: file.name, kind: 'image' } satisfies GppFile,
+            compressed: false,
+            before: 0,
+            after: 0,
+          };
+        }
+      }),
+    );
+
+    if (unmountedRef.current || draftKeyRef.current !== targetKey) return;
+
+    let added = 0;
+    let dropped = 0;
+    mutateDraft((prev) => {
+      const current = prev.answers[itemId];
+      const merged = appendAssessFiles(
+        current?.files,
+        processed.map((p) => p.entry),
+      );
+      added = merged.added;
+      dropped = merged.dropped;
+      if (added === 0) return prev;
+      return {
+        ...prev,
+        answers: {
+          ...prev.answers,
+          [itemId]: { ...current, files: merged.files },
+        },
+      };
+    });
+
+    if (dropped > 0 && overflowCount === 0) {
+      toast.error(`แนบไฟล์ได้สูงสุด ${MAX_ASSESS_FILES} ไฟล์ต่อข้อ`);
+    }
+    const keptImages = processed.slice(0, added).filter((p) => p.compressed);
+    if (keptImages.length > 0) {
+      const before = keptImages.reduce((s, p) => s + p.before, 0);
+      const after = keptImages.reduce((s, p) => s + p.after, 0);
+      toast.success(`บีบอัดรูปแล้ว ${kb(before)} → ${kb(after)}`);
+    }
   };
 
   const goTo = (i: number) => {
@@ -299,6 +434,8 @@ export default function AssessPage() {
                 isSelf ? undefined : req.selfAssessment?.answers[item.id]?.level
               }
               onChange={(patch) => setAnswer(item.id, patch)}
+              onAddFiles={(files) => addFiles(item.id, files)}
+              onRemoveFile={(index) => removeFile(item.id, index)}
             />
           ))}
         </section>
@@ -318,7 +455,9 @@ export default function AssessPage() {
                 rows={3}
                 className="input-field"
                 value={draft.summary}
-                onChange={(e) => update({ ...draft, summary: e.target.value })}
+                onChange={(e) =>
+                  mutateDraft((prev) => ({ ...prev, summary: e.target.value }))
+                }
               />
             </Field>
             <Field
@@ -334,7 +473,10 @@ export default function AssessPage() {
                 className="input-field"
                 value={draft.internalNote}
                 onChange={(e) =>
-                  update({ ...draft, internalNote: e.target.value })
+                  mutateDraft((prev) => ({
+                    ...prev,
+                    internalNote: e.target.value,
+                  }))
                 }
               />
             </Field>
@@ -457,39 +599,23 @@ function ItemCard({
   answer,
   selfLevel,
   onChange,
+  onAddFiles,
+  onRemoveFile,
 }: {
   item: GppItem;
   answer?: GppAnswer;
   /** คะแนนที่ร้านประเมินตนเอง (แสดงให้ผู้ตรวจเทียบ) */
   selfLevel?: number | 'na';
   onChange: (patch: Partial<GppAnswer>) => void;
+  onAddFiles: (files: FileList | null) => void;
+  onRemoveFile: (index: number) => void;
 }) {
-  const photos = answer?.photos ?? [];
+  const files = answer?.files ?? [];
+  const full = files.length >= MAX_ASSESS_FILES;
   const options: (number | 'na')[] = [
     ...item.levels,
     ...(item.canNa ? (['na'] as const) : []),
   ];
-
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const picked = Array.from(files);
-    if (photos.length + picked.length > MAX_PHOTOS)
-      toast.error(`แนบรูปได้สูงสุด ${MAX_PHOTOS} รูปต่อข้อ`);
-    const take = picked.slice(0, MAX_PHOTOS - photos.length);
-    // ponytail: ต้นแบบเก็บแค่ชื่อไฟล์ — ระบบจริงอัปโหลด blob ที่บีบอัดแล้ว
-    const sizes = await Promise.all(
-      take.map((f) =>
-        compressImage(f)
-          .then((b) => [f.size, b.size])
-          .catch(() => [f.size, f.size]),
-      ),
-    );
-    const before = sizes.reduce((s, [a]) => s + a, 0);
-    const after = sizes.reduce((s, [, b]) => s + b, 0);
-    if (take.length)
-      toast.success(`บีบอัดรูปแล้ว ${kb(before)} → ${kb(after)}`);
-    onChange({ photos: [...photos, ...take.map((f) => f.name)] });
-  };
 
   return (
     <article className="card space-y-3">
@@ -573,40 +699,85 @@ function ItemCard({
           onChange={(e) => onChange({ remark: e.target.value })}
         />
         <label
-          className={`btn-secondary cursor-pointer ${photos.length >= MAX_PHOTOS ? 'opacity-50 pointer-events-none' : ''}`}
+          aria-disabled={full}
+          className={`btn-secondary gap-1.5 ${full ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
         >
-          <IconCamera aria-hidden="true" size={16} /> แนบรูป ({photos.length}/
-          {MAX_PHOTOS})
+          <IconPaperclip aria-hidden="true" size={16} /> แนบไฟล์ ({files.length}
+          /{MAX_ASSESS_FILES})
           <input
             type="file"
-            name={`photos-${item.id}`}
-            accept="image/*"
+            name={`files-${item.id}`}
+            accept="image/*,application/pdf,.pdf"
             multiple
+            disabled={full}
             className="sr-only"
             onChange={(e) => {
-              addPhotos(e.target.files);
+              onAddFiles(e.target.files);
               e.target.value = '';
             }}
           />
         </label>
       </div>
-      {photos.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {photos.map((p, i) => (
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2.5">
+          {files.map((f, i) => (
             <li
-              key={`${p}-${i}`}
-              className="flex items-center gap-1 rounded-full px-3 py-1 text-xs"
-              style={{ background: 'var(--border-light)' }}
+              key={`${f.name}-${i}`}
+              className="relative flex items-center gap-2 rounded-xl border p-2 text-xs min-w-0"
+              style={{
+                background: 'var(--bg)',
+                borderColor: 'var(--border)',
+              }}
             >
-              <span className="max-w-40 truncate">{p}</span>
+              {f.kind === 'image' && f.preview ? (
+                <div className="flex flex-col gap-1 w-20 min-w-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={f.preview}
+                    alt={f.name}
+                    width={80}
+                    height={80}
+                    className="w-20 h-20 rounded-lg object-cover border block"
+                    style={{ borderColor: 'var(--border)' }}
+                  />
+                  <span
+                    className="truncate text-[11px]"
+                    style={{ color: 'var(--ink-secondary)' }}
+                    title={f.name}
+                  >
+                    {f.name}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 pr-1 min-w-0">
+                  {f.kind === 'pdf' ? (
+                    <IconFileTypePdf
+                      aria-hidden="true"
+                      size={18}
+                      className="shrink-0"
+                      style={{ color: 'var(--danger)' }}
+                    />
+                  ) : (
+                    <IconPhoto
+                      aria-hidden="true"
+                      size={18}
+                      className="shrink-0"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    />
+                  )}
+                  <span className="max-w-40 truncate" title={f.name}>
+                    {f.name}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
-                aria-label={`ลบรูป ${p}`}
-                onClick={() =>
-                  onChange({ photos: photos.filter((_, j) => j !== i) })
-                }
+                aria-label={`ลบไฟล์ ${f.name}`}
+                onClick={() => onRemoveFile(i)}
+                className="self-start rounded-full p-1 hover:bg-slate-200 transition-colors shrink-0"
+                style={{ color: 'var(--ink-secondary)' }}
               >
-                <IconX aria-hidden="true" size={12} />
+                <IconX aria-hidden="true" size={14} />
               </button>
             </li>
           ))}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <rect width="640" height="400" fill="#eff6ff"/>
+  <rect y="310" width="640" height="90" fill="#cbd5e1"/>
+  <!-- อาคารร้านยาเครือข่าย -->
+  <rect x="48" y="54" width="544" height="256" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+  <rect x="64" y="70" width="512" height="62" rx="8" fill="#0f766e"/>
+  <rect x="84" y="86" width="30" height="30" rx="6" fill="#f0fdfa"/>
+  <rect x="96" y="91" width="6" height="20" rx="1.5" fill="#0f766e"/>
+  <rect x="89" y="98" width="20" height="6" rx="1.5" fill="#0f766e"/>
+  <text x="130" y="108" font-family="sans-serif" font-size="22" font-weight="700" fill="#ffffff">ฟาร์มาแคร์ เซ็นทรัล · มุมกว้าง (ตัวอย่าง)</text>
+  <!-- กระจกยาวเต็มหน้า -->
+  <rect x="76" y="152" width="180" height="158" rx="4" fill="#ccfbf1" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="272" y="152" width="124" height="158" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <line x1="334" y1="152" x2="334" y2="310" stroke="#64748b" stroke-width="2"/>
+  <rect x="412" y="152" width="152" height="158" rx="4" fill="#ccfbf1" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="96" y="196" width="136" height="14" rx="4" fill="#ffffff" opacity="0.85"/>
+  <rect x="96" y="220" width="108" height="12" rx="4" fill="#ffffff" opacity="0.7"/>
+  <rect x="432" y="196" width="112" height="14" rx="4" fill="#ffffff" opacity="0.85"/>
+  <rect x="432" y="220" width="90" height="12" rx="4" fill="#ffffff" opacity="0.7"/>
+</svg>

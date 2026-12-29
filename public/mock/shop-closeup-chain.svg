@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <rect width="640" height="400" fill="#f0fdfa"/>
+  <rect x="36" y="28" width="568" height="344" rx="12" fill="#ffffff" stroke="#99f6e4" stroke-width="3"/>
+  <rect x="64" y="54" width="512" height="104" rx="10" fill="#0f766e"/>
+  <circle cx="122" cy="106" r="30" fill="#f0fdfa"/>
+  <rect x="116" y="88" width="12" height="36" rx="3" fill="#0f766e"/>
+  <rect x="104" y="100" width="36" height="12" rx="3" fill="#0f766e"/>
+  <text x="172" y="100" font-family="sans-serif" font-size="24" font-weight="700" fill="#ffffff">ทางเข้าและป้ายเวลาปฏิบัติการ</text>
+  <text x="172" y="132" font-family="sans-serif" font-size="16" fill="#ccfbf1">ภาพมุมใกล้ (รูปตัวอย่าง)</text>
+  <rect x="64" y="184" width="244" height="156" rx="8" fill="#f0fdfa" stroke="#99f6e4" stroke-width="2"/>
+  <text x="86" y="218" font-family="sans-serif" font-size="16" font-weight="700" fill="#115e59">เปิดบริการ 08:00–22:00</text>
+  <rect x="86" y="238" width="176" height="12" rx="4" fill="#99f6e4"/>
+  <rect x="86" y="262" width="136" height="12" rx="4" fill="#99f6e4"/>
+  <rect x="332" y="184" width="244" height="156" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+  <line x1="454" y1="184" x2="454" y2="340" stroke="#94a3b8" stroke-width="2"/>
+</svg>
