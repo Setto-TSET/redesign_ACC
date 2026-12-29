@@ -8,8 +8,6 @@ import {
   IconBuildingStore,
   IconFileCertificate,
   IconCalendarEvent,
-  IconClipboardCheck,
-  IconMessageReport,
   IconChecklist,
   IconUserShare,
   IconReportAnalytics,
@@ -77,19 +75,6 @@ const menuStructure: MenuItem[] = [
     href: '/schedule',
     label: 'ตารางผู้ตรวจ',
     icon: IconCalendarEvent,
-  },
-  {
-    type: 'link',
-    href: '/post-audit',
-    label: 'ตรวจรักษาคุณภาพ',
-    icon: IconClipboardCheck,
-    roleLabel: { pharmacy: 'ผลตรวจรักษาคุณภาพ' },
-  },
-  {
-    type: 'link',
-    href: '/complaints',
-    label: 'ข้อร้องเรียน',
-    icon: IconMessageReport,
   },
   { type: 'link', href: '/gpp', label: 'ประเมิน GPP', icon: IconChecklist },
   {

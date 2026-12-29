@@ -42,12 +42,6 @@ export const reportKinds: { key: ReportKind; label: string; excel: string }[] =
       label: 'ผลประเมิน GPP',
       excel: 'ไฟล์ .xlsx 1 sheet: ร้าน, จังหวัด, คะแนน, ผล, วันที่ประเมิน',
     },
-    {
-      key: 'complaints',
-      label: 'ข้อร้องเรียน',
-      excel:
-        'ไฟล์ .xlsx 1 sheet: เลขที่, ร้าน, ขั้นตอน, ระดับ, วันที่รับเรื่อง',
-    },
   ];
 
 export interface ReportData {
