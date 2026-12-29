@@ -11,7 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
-import { roleLabels, users } from '@/mock';
+import { roleLabels, userDemoLabel, users } from '@/mock';
 
 interface HeaderProps {
   title?: string;
@@ -106,7 +106,7 @@ export function Header({ title, onMenuClick }: HeaderProps) {
             >
               {users.map((u) => (
                 <option key={u.id} value={u.username}>
-                  {roleLabels[u.role]}
+                  {userDemoLabel(u)}
                 </option>
               ))}
             </select>

@@ -49,6 +49,15 @@ export interface Pharmacist {
   license: string;
   role: string;
   hours: string;
+  /** พาธรูปเภสัชกร (optional) */
+  photo?: string;
+}
+
+export interface PharmacyPhotos {
+  /** รูปหน้าร้านมุมกว้าง */
+  wide?: string;
+  /** รูปหน้าร้านมุมใกล้ */
+  closeup?: string;
 }
 
 export interface Pharmacy {
@@ -68,6 +77,8 @@ export interface Pharmacy {
   certExpires?: string;
   /** เวลาทำการ เช่น 'ทุกวัน 08:00–21:00' */
   hours: string;
+  /** รูปหน้าร้าน (optional) */
+  photos?: PharmacyPhotos;
   pharmacists: Pharmacist[];
 }
 

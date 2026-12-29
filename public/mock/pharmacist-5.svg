@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#f1f5f9"/>
+  <circle cx="120" cy="86" r="36" fill="#475569" opacity="0.22"/>
+  <circle cx="120" cy="86" r="28" fill="#475569" opacity="0.45"/>
+  <path d="M52 224 C52 164 82 142 120 142 C158 142 188 164 188 224 Z" fill="#ffffff" stroke="#475569" stroke-width="3"/>
+  <path d="M98 144 L120 182 L142 144" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="140" y="182" width="26" height="16" rx="3" fill="#475569"/>
+  <text x="120" y="216" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#334155">รูปตัวอย่าง</text>
+</svg>

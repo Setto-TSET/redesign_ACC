@@ -17,7 +17,13 @@ export const roleLabels: Record<UserRole, string> = {
   superadmin: 'Super Admin',
 };
 
-/** บัญชีทดลอง หนึ่งบัญชีต่อหนึ่ง role */
+/** ป้ายสำหรับตัวเลือกบัญชีทดลอง — แยกบัญชีร้านยาที่มีหลายร้านด้วย username */
+export const userDemoLabel = (u: User) =>
+  u.role === 'pharmacy'
+    ? `${roleLabels[u.role]} (${u.username})`
+    : roleLabels[u.role];
+
+/** บัญชีทดลอง (รวมร้านยาหลายขนาดสำหรับสาธิต) */
 export const users: User[] = [
   {
     id: 1,
@@ -61,6 +67,24 @@ export const users: User[] = [
     role: 'superadmin',
     org: 'สำนักงานรับรองร้านยาคุณภาพ',
   },
+  {
+    id: 6,
+    name: 'ภญ.อรุณี มีสุข',
+    username: 'pharm002',
+    email: 'arunee@example.com',
+    role: 'pharmacy',
+    org: 'ร้านยาเภสัชรักษ์',
+    pharmacyId: 2,
+  },
+  {
+    id: 7,
+    name: 'ภญ.กนกวรรณ ใจเย็น',
+    username: 'pharm006',
+    email: 'kanokwan@example.com',
+    role: 'pharmacy',
+    org: 'ร้านยาฟาร์มาแคร์ เซ็นทรัล',
+    pharmacyId: 6,
+  },
 ];
 
 /** ร้านยาตัวอย่าง — id 1 ผูกกับบัญชี pharm001 */
@@ -79,18 +103,24 @@ export const pharmacies: Pharmacy[] = [
     certIssued: '2023-12-31',
     certExpires: '2026-12-31',
     hours: 'ทุกวัน 08:00–21:00',
+    photos: {
+      wide: '/mock/shop-wide.svg',
+      closeup: '/mock/shop-closeup.svg',
+    },
     pharmacists: [
       {
         name: 'ภก.สมชาย ใจดี',
         license: 'ภ.12345',
         role: 'ผู้มีหน้าที่ปฏิบัติการ',
         hours: '08:00–17:00',
+        photo: '/mock/pharmacist-1.svg',
       },
       {
         name: 'ภญ.ศิริพร งามดี',
         license: 'ภ.23456',
         role: 'ผู้มีหน้าที่ปฏิบัติการ',
         hours: '13:00–21:00',
+        photo: '/mock/pharmacist-2.svg',
       },
     ],
   },
@@ -105,6 +135,10 @@ export const pharmacies: Pharmacy[] = [
     phone: '02-000-1002',
     certStatus: 'N',
     hours: 'ทุกวัน 09:00–20:00',
+    // สาธิตกรณีไม่มีรูปบางส่วน (ไม่มีมุมใกล้และไม่มีรูปเภสัชกร)
+    photos: {
+      wide: '/mock/shop-wide.svg',
+    },
     pharmacists: [
       {
         name: 'ภญ.อรุณี มีสุข',
@@ -191,36 +225,45 @@ export const pharmacies: Pharmacy[] = [
     phone: '02-000-1006',
     certStatus: 'N',
     hours: 'ทุกวัน 08:00–22:00',
+    photos: {
+      wide: '/mock/shop-wide-chain.svg',
+      closeup: '/mock/shop-closeup-chain.svg',
+    },
     pharmacists: [
       {
         name: 'ภญ.กนกวรรณ ใจเย็น',
         license: 'ภ.71001',
         role: 'ผู้มีหน้าที่ปฏิบัติการ',
         hours: '08:00–16:00',
+        photo: '/mock/pharmacist-1.svg',
       },
       {
         name: 'ภก.ณัฐวุฒิ แสงทอง',
         license: 'ภ.71002',
         role: 'ผู้มีหน้าที่ปฏิบัติการ',
         hours: '10:00–18:00',
+        photo: '/mock/pharmacist-2.svg',
       },
       {
         name: 'ภญ.ปิยะนุช วงศ์ดี',
         license: 'ภ.71003',
         role: 'ผู้มีหน้าที่ปฏิบัติการ',
         hours: '14:00–22:00',
+        photo: '/mock/pharmacist-3.svg',
       },
       {
         name: 'ภก.ธีรภัทร สุขสม',
         license: 'ภ.71004',
         role: 'เภสัชกรประจำร้าน',
         hours: 'จ.–ศ. 09:00–17:00',
+        photo: '/mock/pharmacist-4.svg',
       },
       {
         name: 'ภญ.ชุติมา รักษ์ยา',
         license: 'ภ.71005',
         role: 'เภสัชกรประจำร้าน',
         hours: 'ส.–อา. 08:00–20:00',
+        photo: '/mock/pharmacist-5.svg',
       },
     ],
   },
