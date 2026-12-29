@@ -180,6 +180,50 @@ export const pharmacies: Pharmacy[] = [
       },
     ],
   },
+  {
+    id: 6,
+    name: 'ร้านยาฟาร์มาแคร์ เซ็นทรัล',
+    licenseNo: 'กท.889/2565',
+    type: 'ร้านยาเครือข่าย (Chain)',
+    address: '99/1 ถ.พระราม 9 แขวงห้วยขวาง เขตห้วยขวาง',
+    province: 'กรุงเทพมหานคร',
+    licensee: 'บริษัท ฟาร์มาแคร์ จำกัด',
+    phone: '02-000-1006',
+    certStatus: 'N',
+    hours: 'ทุกวัน 08:00–22:00',
+    pharmacists: [
+      {
+        name: 'ภญ.กนกวรรณ ใจเย็น',
+        license: 'ภ.71001',
+        role: 'ผู้มีหน้าที่ปฏิบัติการ',
+        hours: '08:00–16:00',
+      },
+      {
+        name: 'ภก.ณัฐวุฒิ แสงทอง',
+        license: 'ภ.71002',
+        role: 'ผู้มีหน้าที่ปฏิบัติการ',
+        hours: '10:00–18:00',
+      },
+      {
+        name: 'ภญ.ปิยะนุช วงศ์ดี',
+        license: 'ภ.71003',
+        role: 'ผู้มีหน้าที่ปฏิบัติการ',
+        hours: '14:00–22:00',
+      },
+      {
+        name: 'ภก.ธีรภัทร สุขสม',
+        license: 'ภ.71004',
+        role: 'เภสัชกรประจำร้าน',
+        hours: 'จ.–ศ. 09:00–17:00',
+      },
+      {
+        name: 'ภญ.ชุติมา รักษ์ยา',
+        license: 'ภ.71005',
+        role: 'เภสัชกรประจำร้าน',
+        hours: 'ส.–อา. 08:00–20:00',
+      },
+    ],
+  },
 ];
 
 const applicant = (
@@ -359,7 +403,8 @@ export const seedRequests: AccRequest[] = [
     submittedAt: '2026-09-08T09:30:00',
     status: 'assigned',
     visits: [{ date: '2026-10-22', methods: { 2: 'onsite', 6: 'online' } }],
-    assignNote: 'ร้านเคยถูกร้องเรียนเรื่องเภสัชกรไม่อยู่ร้าน ช่วยเช็คตารางเวลาเป็นพิเศษ',
+    assignNote:
+      'ร้านเคยถูกร้องเรียนเรื่องเภสัชกรไม่อยู่ร้าน ช่วยเช็คตารางเวลาเป็นพิเศษ',
     applicant: applicant(
       'สุนิสา',
       'แก่นใจ',
@@ -386,6 +431,88 @@ export const seedRequests: AccRequest[] = [
         at: '2026-09-15T14:00:00',
         text: 'มอบหมายผู้ตรวจประเมินแล้ว นัดตรวจแบบ On Site วันที่ 22 ต.ค. 2569',
         status: 'assigned',
+      },
+    ],
+  },
+  {
+    id: 'r7',
+    no: 'NEW-6900013',
+    pharmacyId: 6,
+    assessorIds: [],
+    payments: [],
+    typeIds: [1],
+    submittedAt: '2026-12-15T10:30:00',
+    status: 'doc_review',
+    applicant: applicant(
+      'กนกวรรณ',
+      'ใจเย็น',
+      'kanokwan@example.com',
+      '0810000006',
+      3,
+    ),
+    docs: [
+      {
+        name: 'ขย5-ฟาร์มาแคร์เซ็นทรัล.pdf',
+        type: 'สำเนาใบอนุญาตขายยา (ขย.5)',
+        uploadedAt: '2026-12-15',
+      },
+    ],
+    messages: [
+      {
+        from: 'ระบบ',
+        at: '2026-12-15T10:30:00',
+        text: 'ได้รับคำขอแล้ว',
+        status: 'submitted',
+      },
+      {
+        from: 'พิมพ์ใจ บริหาร',
+        at: '2026-12-16T09:15:00',
+        text: 'อยู่ระหว่างการดำเนินการตรวจสอบเอกสาร',
+        status: 'doc_review',
+      },
+    ],
+  },
+  {
+    id: 'r8',
+    no: 'CHG-6900014',
+    pharmacyId: 1,
+    assessorIds: [],
+    payments: [],
+    typeIds: [4],
+    submittedAt: '2026-12-03T09:00:00',
+    status: 'approved',
+    applicant: applicant(
+      'สมชาย',
+      'ใจดี',
+      'somchai@example.com',
+      '0810000001',
+      3,
+    ),
+    docs: [
+      {
+        name: 'หนังสือแต่งตั้งเภสัชกร-สุขภาพดี.pdf',
+        type: 'หนังสือแต่งตั้งเภสัชกร',
+        uploadedAt: '2026-12-03',
+      },
+    ],
+    messages: [
+      {
+        from: 'ระบบ',
+        at: '2026-12-03T09:00:00',
+        text: 'ได้รับคำขอแล้ว',
+        status: 'submitted',
+      },
+      {
+        from: 'พิมพ์ใจ บริหาร',
+        at: '2026-12-05T10:00:00',
+        text: 'อยู่ระหว่างการดำเนินการตรวจสอบเอกสาร',
+        status: 'doc_review',
+      },
+      {
+        from: 'พิมพ์ใจ บริหาร',
+        at: '2026-12-18T14:30:00',
+        text: 'ผ่านคณะกรรมการรับรองแล้ว',
+        status: 'approved',
       },
     ],
   },
